@@ -1,0 +1,218 @@
+import { useState } from "react";
+import { Settings, Play, Square, Trophy, RotateCcw, PlusCircle, Users, Activity } from "lucide-react";
+import { 
+  useLatestGiveaway, 
+  useCreateGiveaway, 
+  useUpdateGiveawayStatus, 
+  useDrawWinner, 
+  useResetGiveaway 
+} from "@/hooks/use-giveaways";
+
+export default function AdminDashboard() {
+  const { data, isLoading } = useLatestGiveaway();
+  const createMutation = useCreateGiveaway();
+  const statusMutation = useUpdateGiveawayStatus();
+  const drawMutation = useDrawWinner();
+  const resetMutation = useResetGiveaway();
+
+  const [title, setTitle] = useState("");
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  const giveaway = data?.giveaway;
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    createMutation.mutate({ title });
+    setTitle("");
+  };
+
+  return (
+    <div className="min-h-screen pt-20 pb-10 px-4 md:px-8 max-w-5xl mx-auto flex flex-col gap-8">
+      
+      <div className="flex items-center gap-4 border-b border-white/10 pb-6">
+        <div className="p-3 bg-primary/20 rounded-xl">
+          <Settings className="w-8 h-8 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-3xl font-display font-black text-white">Streamer Panel</h1>
+          <p className="text-muted-foreground">Manage your live giveaways</p>
+        </div>
+      </div>
+
+      {!giveaway ? (
+        <div className="glass-card rounded-2xl p-8 max-w-xl">
+          <div className="flex items-center gap-3 mb-6 text-xl font-bold font-display">
+            <PlusCircle className="text-primary w-6 h-6" />
+            Create New Giveaway
+          </div>
+          <form onSubmit={handleCreate} className="flex flex-col gap-4">
+            <div>
+              <label className="block text-sm text-white/60 mb-2 font-medium">Giveaway Title</label>
+              <input 
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Mechanical Keyboard Drop!"
+                className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border text-foreground focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all"
+              />
+            </div>
+            <button 
+              type="submit"
+              disabled={createMutation.isPending}
+              className="mt-2 px-6 py-3 rounded-xl font-bold bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50"
+            >
+              {createMutation.isPending ? "Creating..." : "Initialize Giveaway"}
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+          
+          {/* Current Status Card */}
+          <div className="md:col-span-8 glass-card rounded-2xl p-8 flex flex-col justify-between">
+            <div>
+              <div className="flex justify-between items-start mb-6">
+                <div>
+                  <h3 className="text-sm font-bold text-primary uppercase tracking-widest mb-1">Active Event</h3>
+                  <h2 className="text-3xl font-display font-black text-white">{giveaway.title}</h2>
+                </div>
+                <div className={`px-4 py-1.5 rounded-full border text-xs font-bold uppercase tracking-wider
+                  ${giveaway.status === 'active' ? 'bg-green-500/10 text-green-400 border-green-500/30' : 
+                    giveaway.status === 'completed' ? 'bg-primary/10 text-primary border-primary/30' : 
+                    'bg-white/5 text-white/60 border-white/10'}`}
+                >
+                  {giveaway.status}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 mb-8">
+                <div className="bg-white/5 border border-white/5 rounded-xl p-4 flex items-center gap-4">
+                  <div className="p-3 bg-accent/20 text-accent rounded-lg">
+                    <Users className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="text-sm text-white/50 font-medium">Participants</div>
+                    <div className="text-2xl font-bold font-display">{data?.totalParticipants || 0}</div>
+                  </div>
+                </div>
+                <div className="bg-white/5 border border-white/5 rounded-xl p-4 flex items-center gap-4">
+                  <div className="p-3 bg-purple-500/20 text-purple-400 rounded-lg">
+                    <Activity className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <div className="text-sm text-white/50 font-medium">State</div>
+                    <div className="text-lg font-bold font-display capitalize">{giveaway.status}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Controls */}
+            <div className="flex flex-wrap gap-3 pt-6 border-t border-white/10">
+              {giveaway.status === 'idle' && (
+                <button 
+                  onClick={() => statusMutation.mutate({ id: giveaway.id, status: 'active' })}
+                  disabled={statusMutation.isPending}
+                  className="flex-1 min-w-[200px] flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold bg-green-500 text-white shadow-lg shadow-green-500/20 hover:bg-green-400 transition-all hover:-translate-y-1 active:translate-y-0"
+                >
+                  <Play className="w-5 h-5 fill-current" />
+                  Start Entries
+                </button>
+              )}
+
+              {giveaway.status === 'active' && (
+                <>
+                  <button 
+                    onClick={() => statusMutation.mutate({ id: giveaway.id, status: 'paused' })}
+                    disabled={statusMutation.isPending}
+                    className="flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold bg-amber-500 text-white shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition-all hover:-translate-y-1 active:translate-y-0"
+                  >
+                    <Square className="w-5 h-5 fill-current" />
+                    Pause Entries
+                  </button>
+                  <button 
+                    onClick={() => drawMutation.mutate(giveaway.id)}
+                    disabled={drawMutation.isPending || (data?.totalParticipants || 0) === 0}
+                    className="flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-black text-lg bg-gradient-to-r from-primary to-accent text-white shadow-[0_0_20px_hsla(262,83%,58%,0.4)] hover:shadow-[0_0_30px_hsla(262,83%,58%,0.6)] transition-all hover:-translate-y-1 active:translate-y-0 disabled:opacity-50 disabled:grayscale"
+                  >
+                    <Trophy className="w-6 h-6" />
+                    DRAW WINNER
+                  </button>
+                </>
+              )}
+
+              {giveaway.status === 'paused' && (
+                <>
+                  <button 
+                    onClick={() => statusMutation.mutate({ id: giveaway.id, status: 'active' })}
+                    disabled={statusMutation.isPending}
+                    className="flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold bg-green-500 text-white shadow-lg shadow-green-500/20 hover:bg-green-400 transition-all hover:-translate-y-1 active:translate-y-0"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    Resume Entries
+                  </button>
+                  <button 
+                    onClick={() => drawMutation.mutate(giveaway.id)}
+                    disabled={drawMutation.isPending || (data?.totalParticipants || 0) === 0}
+                    className="flex-1 flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-black text-lg bg-gradient-to-r from-primary to-accent text-white shadow-lg shadow-primary/30 transition-all hover:-translate-y-1 active:translate-y-0 disabled:opacity-50"
+                  >
+                    <Trophy className="w-6 h-6" />
+                    DRAW WINNER
+                  </button>
+                </>
+              )}
+
+              {giveaway.status === 'completed' && (
+                <button 
+                  onClick={() => {
+                    if(confirm('Are you sure you want to reset this giveaway?')) {
+                      resetMutation.mutate(giveaway.id);
+                    }
+                  }}
+                  disabled={resetMutation.isPending}
+                  className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold bg-white/10 text-white hover:bg-white/20 transition-all"
+                >
+                  <RotateCcw className="w-5 h-5" />
+                  Reset Giveaway
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Quick Stats/Help Side Panel */}
+          <div className="md:col-span-4 flex flex-col gap-6">
+             <div className="glass-card rounded-2xl p-6">
+                <h3 className="font-bold text-white/80 mb-4 flex items-center gap-2">
+                   <Activity className="w-4 h-4 text-accent" />
+                   Actions Log
+                </h3>
+                <ul className="text-sm space-y-3 text-white/60">
+                   <li className="flex gap-2">
+                     <span className="text-green-400 font-mono text-xs mt-0.5">●</span>
+                     When Active, viewers automatically join upon visiting the page.
+                   </li>
+                   <li className="flex gap-2">
+                     <span className="text-amber-400 font-mono text-xs mt-0.5">●</span>
+                     Pause to stop new entries without drawing yet.
+                   </li>
+                   <li className="flex gap-2">
+                     <span className="text-primary font-mono text-xs mt-0.5">●</span>
+                     Drawing Winner triggers the live spin animation for all viewers.
+                   </li>
+                </ul>
+             </div>
+          </div>
+
+        </div>
+      )}
+    </div>
+  );
+}

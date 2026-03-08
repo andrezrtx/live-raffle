@@ -1,18 +1,27 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export const giveaways = pgTable("giveaways", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  status: text("status").notNull().default('idle'), // idle, active, paused, completed
+  winnerId: integer("winner_id"),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export const participants = pgTable("participants", {
+  id: serial("id").primaryKey(),
+  giveawayId: integer("giveaway_id").notNull(),
+  name: text("name").notNull(),
+  identifier: text("identifier").notNull(), // IP hash, fingerprint, or local UUID
+  joinedAt: timestamp("created_at").defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const insertGiveawaySchema = createInsertSchema(giveaways).omit({ id: true });
+export const insertParticipantSchema = createInsertSchema(participants).omit({ id: true, joinedAt: true });
+
+export type Giveaway = typeof giveaways.$inferSelect;
+export type InsertGiveaway = z.infer<typeof insertGiveawaySchema>;
+
+export type Participant = typeof participants.$inferSelect;
+export type InsertParticipant = z.infer<typeof insertParticipantSchema>;
