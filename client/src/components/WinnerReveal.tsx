@@ -96,7 +96,7 @@ export function WinnerReveal({ winner, participants }: WinnerRevealProps) {
         </motion.div>
         
         <h2 className="text-2xl md:text-3xl font-bold text-white/70 mb-4 font-display uppercase tracking-widest">
-          {isSpinning ? "Drawing Winner..." : "Winner Revaled!"}
+          {isSpinning ? "Sorteando ganador..." : "¡Ganador revelado!"}
         </h2>
         
         <div className="bg-black/50 border border-white/5 rounded-2xl py-8 px-4 relative overflow-hidden">

@@ -10,25 +10,25 @@ export function GiveawayStatusBadge({ status }: StatusBadgeProps) {
       color: "text-zinc-400",
       bg: "bg-zinc-500/10 border-zinc-500/20",
       icon: Clock,
-      label: "Waiting to Start"
+      label: "Esperando"
     },
     active: {
       color: "text-green-400",
       bg: "bg-green-500/10 border-green-500/20",
       icon: PlayCircle,
-      label: "Live Now"
+      label: "En vivo"
     },
     paused: {
       color: "text-amber-400",
       bg: "bg-amber-500/10 border-amber-500/20",
       icon: PauseCircle,
-      label: "Paused"
+      label: "Pausado"
     },
     completed: {
       color: "text-primary",
       bg: "bg-primary/10 border-primary/30",
       icon: CheckCircle2,
-      label: "Completed"
+      label: "Completado"
     }
   };
 

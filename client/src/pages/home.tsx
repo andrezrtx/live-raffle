@@ -1,27 +1,39 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Gift, PartyPopper } from "lucide-react";
+import { Gift, PartyPopper, Edit2 } from "lucide-react";
 import { useLatestGiveaway, useJoinGiveaway } from "@/hooks/use-giveaways";
 import { useGiveawayWs } from "@/hooks/use-websocket";
-import { getIdentity } from "@/lib/identity";
+import { getIdentity, getOrCreateIdentifier, setName, getName } from "@/lib/identity";
 import { ParticipantList } from "@/components/ParticipantList";
 import { WinnerReveal } from "@/components/WinnerReveal";
 import { GiveawayStatusBadge } from "@/components/GiveawayStatusBadge";
+import { Button } from "@/components/ui/button";
 
 export default function Home() {
-  // Initialize WS connection
   useGiveawayWs();
   
   const { data, isLoading } = useLatestGiveaway();
   const joinMutation = useJoinGiveaway();
-  const [identity] = useState(() => getIdentity());
+  
+  const [identifier] = useState(() => getOrCreateIdentifier());
+  const [name, setNameState] = useState(() => getName());
   const [hasJoined, setHasJoined] = useState(false);
+  const [showNameForm, setShowNameForm] = useState(!name || name.trim() === '');
+  const [nameInput, setNameInput] = useState(name);
 
-  // Auto-join logic
+  const handleSetName = () => {
+    if (nameInput.trim()) {
+      setName(nameInput);
+      setNameState(nameInput);
+      setShowNameForm(false);
+    }
+  };
+
+  // Auto-join when name is set and giveaway is active
   useEffect(() => {
-    if (!data?.giveaway || data.giveaway.status !== 'active') return;
+    if (!data?.giveaway || data.giveaway.status !== 'active' || !name || showNameForm) return;
 
-    const currentlyJoined = data.participants?.some(p => p.identifier === identity.identifier);
+    const currentlyJoined = data.participants?.some(p => p.identifier === identifier);
     
     if (currentlyJoined) {
       setHasJoined(true);
@@ -30,14 +42,14 @@ export default function Home() {
 
     if (!joinMutation.isPending && !hasJoined) {
       joinMutation.mutate(
-        { id: data.giveaway.id, data: identity },
+        { id: data.giveaway.id, data: { identifier, name } },
         { 
           onSuccess: () => setHasJoined(true),
-          onError: (e) => console.error("Auto-join failed:", e)
+          onError: (e) => console.error("Error al unirse:", e)
         }
       );
     }
-  }, [data?.giveaway?.status, data?.giveaway?.id, data?.participants, identity, joinMutation, hasJoined]);
+  }, [data?.giveaway?.status, data?.giveaway?.id, data?.participants, identifier, name, joinMutation, hasJoined, showNameForm]);
 
   if (isLoading) {
     return (
@@ -64,7 +76,7 @@ export default function Home() {
       >
         <div className="inline-flex items-center justify-center p-3 bg-white/5 rounded-2xl mb-6 border border-white/10">
           <Gift className="w-8 h-8 text-primary mr-3" />
-          <h1 className="text-3xl font-display font-black tracking-wider text-white">LIVE RAFFLE</h1>
+          <h1 className="text-3xl font-display font-black tracking-wider text-white">SORTEO EN VIVO</h1>
         </div>
         
         {giveaway ? (
@@ -77,8 +89,8 @@ export default function Home() {
         ) : (
           <div className="glass-card rounded-3xl p-12 text-center max-w-2xl mx-auto mt-12">
             <PartyPopper className="w-16 h-16 text-white/20 mx-auto mb-6" />
-            <h2 className="text-2xl font-bold text-white/80">No Active Giveaway</h2>
-            <p className="text-muted-foreground mt-2">Hang tight! The streamer will start a new giveaway soon.</p>
+            <h2 className="text-2xl font-bold text-white/80">No hay sorteo activo</h2>
+            <p className="text-muted-foreground mt-2">¡Espera! El streamer iniciará un nuevo sorteo pronto.</p>
           </div>
         )}
       </motion.div>
@@ -87,16 +99,65 @@ export default function Home() {
       {giveaway && (
         <div className="w-full flex flex-col items-center gap-8">
           
-          {/* Join Notification Banner */}
+          {/* Name Input Form or Join Banner */}
           <AnimatePresence>
-            {giveaway.status === 'active' && hasJoined && (
+            {showNameForm && giveaway.status === 'active' ? (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="bg-green-500/10 border border-green-500/30 text-green-400 px-6 py-3 rounded-xl font-semibold flex items-center gap-3 box-shadow-[0_0_15px_rgba(34,197,94,0.2)]"
+                exit={{ opacity: 0, height: 0 }}
+                className="glass-card rounded-2xl p-6 max-w-md w-full border border-primary/30 bg-primary/5"
               >
-                <div className="w-2 h-2 rounded-full bg-green-400 animate-ping" />
-                You are registered as <span className="text-white font-black">{identity.name}</span>
+                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                  <Edit2 className="w-5 h-5" />
+                  Ingresa tu nombre
+                </h3>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSetName()}
+                    placeholder="Tu nombre..."
+                    className="flex-1 px-4 py-2 rounded-lg bg-background border border-white/10 text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30"
+                    autoFocus
+                    data-testid="input-name"
+                  />
+                  <Button 
+                    onClick={handleSetName}
+                    disabled={!nameInput.trim()}
+                    data-testid="button-submit-name"
+                  >
+                    Unirse
+                  </Button>
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+
+          {/* Join Notification Banner */}
+          <AnimatePresence>
+            {giveaway.status === 'active' && hasJoined && !showNameForm && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="bg-green-500/10 border border-green-500/30 text-green-400 px-6 py-3 rounded-xl font-semibold flex items-center gap-3 justify-between w-full max-w-2xl"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-green-400 animate-ping" />
+                  <span>¡Estás registrado como <span className="text-white font-black">{name}</span>!</span>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowNameForm(true);
+                    setNameInput(name);
+                  }}
+                  className="text-xs hover:text-green-300 transition-colors flex items-center gap-1"
+                  data-testid="button-change-name"
+                >
+                  <Edit2 className="w-3 h-3" />
+                  Cambiar
+                </button>
               </motion.div>
             )}
           </AnimatePresence>
