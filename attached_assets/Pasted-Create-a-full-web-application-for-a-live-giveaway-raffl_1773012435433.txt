@@ -1,0 +1,111 @@
+Create a full web application for a **live giveaway / raffle system** where users automatically participate by visiting a link.
+
+Goal:
+Build a system where the host creates a giveaway link and anyone who opens the link is automatically added to the participant list in real time.
+
+Core Features:
+
+1. Landing Page
+
+* Clean modern UI
+* Title of the giveaway
+* Participant counter
+* Live participant list
+* Message: "You are now participating in the giveaway!"
+
+2. Automatic Participation
+
+* When a user enters the page they are automatically registered.
+* Generate a unique participant ID using:
+
+  * session ID
+  * IP hash
+  * or browser fingerprint.
+* Prevent duplicate entries from the same user.
+
+3. Real-Time Updates
+
+* When someone joins, the participant list updates live for everyone.
+* Display:
+
+  * total participants
+  * last joined participants.
+
+Use WebSockets or Firebase Realtime Database.
+
+4. Admin Panel
+   Create a hidden admin panel with:
+
+* Start giveaway
+* Pause giveaway
+* Reset participants
+* Draw winner
+
+5. Winner Selection
+   When the admin clicks "Draw Winner":
+
+* randomly select a participant
+* show an animated selection
+* display the winner with a large visual effect
+* freeze the participant list.
+
+6. Optional Animation
+   Add a spinning wheel animation or scrolling name picker before selecting the winner.
+
+7. Security / Anti Abuse
+   Implement:
+
+* rate limiting
+* duplicate detection
+* optional captcha
+* max entries per IP.
+
+8. Tech Stack
+   Frontend:
+   HTML
+   CSS
+   JavaScript
+   React (optional)
+
+Backend:
+Node.js + Express
+
+Realtime:
+WebSockets (Socket.io)
+
+Database:
+Redis or Firebase.
+
+9. Deployment
+   Make the project deployable on:
+
+* Vercel
+* Railway
+* or Netlify.
+
+10. UI Design
+    The design should look modern similar to Twitch or streaming tools.
+
+Include:
+
+* dark mode
+* smooth animations
+* responsive layout.
+
+Bonus Features:
+
+* OBS overlay mode for streamers
+* countdown timer before drawing
+* confetti animation for winner
+* shareable invite link
+* leaderboard of recent winners.
+
+Output:
+Provide the full project structure including:
+
+/client
+/server
+/database
+/components
+
+Include working example code and instructions for running the project locally and deploying it.
