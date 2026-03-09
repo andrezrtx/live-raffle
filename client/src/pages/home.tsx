@@ -189,7 +189,6 @@ export default function Home() {
               </motion.div>
             )}
           </AnimatePresence>
-          ss
           {/* Winner Reveal OR Live List */}
           {giveaway.status === "completed" && winner ? (
             <WinnerReveal winner={winner} participants={participants} />
