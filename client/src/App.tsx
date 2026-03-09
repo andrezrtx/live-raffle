@@ -15,7 +15,7 @@ function NavBar() {
   return (
     <nav className="fixed top-0 w-full z-50 bg-background/50 backdrop-blur-lg border-b border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link
+        <a
           href="https://ko-fi.com/andreztxt"
           target="_blank"
           rel="noopener noreferrer"
@@ -26,7 +26,7 @@ function NavBar() {
             <span className="text-white text-sm">☕</span>
           </div>
           COMPRAME UN CAFE
-        </Link>
+        </a>
 
         <div className="flex items-center gap-4">
           <Link
