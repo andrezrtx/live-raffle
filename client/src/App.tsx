@@ -16,14 +16,16 @@ function NavBar() {
     <nav className="fixed top-0 w-full z-50 bg-background/50 backdrop-blur-lg border-b border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         <Link
-          href="/"
+          href="https://ko-fi.com/andreztxt"
+          target="_blank"
+          rel="noopener noreferrer"
           className="font-display font-black text-xl tracking-wider text-white hover:text-primary transition-colors flex items-center gap-2"
-          data-testid="link-home"
+          data-testid="link-kofi"
         >
           <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-primary to-accent flex items-center justify-center shadow-lg shadow-primary/20">
-            <span className="text-white text-sm">SG</span>
+            <span className="text-white text-sm">☕</span>
           </div>
-          SORTEO
+          COMPRAME UN CAFE
         </Link>
 
         <div className="flex items-center gap-4">
