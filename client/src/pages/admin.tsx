@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Settings, Play, Square, Trophy, RotateCcw, PlusCircle, Users, Activity } from "lucide-react";
+import { Lock, LogOut, Settings, Play, Square, Trophy, RotateCcw, PlusCircle, Users, Activity } from "lucide-react";
 import { 
   useLatestGiveaway, 
   useCreateGiveaway, 
@@ -7,8 +7,73 @@ import {
   useDrawWinner, 
   useResetGiveaway 
 } from "@/hooks/use-giveaways";
+import {
+  getAdminPassword,
+  setAdminPassword,
+  clearAdminPassword,
+  verifyAdminPassword,
+} from "@/lib/admin-auth";
+
+function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      if (await verifyAdminPassword(password)) {
+        setAdminPassword(password);
+        onSuccess();
+      } else {
+        setError("Contraseña incorrecta");
+      }
+    } catch (err: any) {
+      setError(err.message || "No se pudo verificar la contraseña");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen pt-20 px-4 flex items-center justify-center">
+      <form onSubmit={submit} className="glass-card rounded-2xl p-8 w-full max-w-sm flex flex-col gap-4">
+        <div className="flex items-center gap-3 text-xl font-bold font-display">
+          <Lock className="text-primary w-6 h-6" />
+          Acceso de administrador
+        </div>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Contraseña"
+          autoFocus
+          className="w-full px-4 py-3 rounded-xl bg-background border-2 border-border text-foreground focus:outline-none focus:border-primary"
+          data-testid="input-admin-password"
+        />
+        {error && <p className="text-sm text-red-400" data-testid="text-admin-error">{error}</p>}
+        <button
+          type="submit"
+          disabled={loading || !password}
+          className="px-6 py-3 rounded-xl font-bold bg-primary text-white disabled:opacity-50"
+          data-testid="button-admin-login"
+        >
+          {loading ? "Verificando..." : "Entrar"}
+        </button>
+      </form>
+    </div>
+  );
+}
 
 export default function AdminDashboard() {
+  const [authed, setAuthed] = useState(() => getAdminPassword() !== "");
+  if (!authed) return <AdminLogin onSuccess={() => setAuthed(true)} />;
+  return <AdminPanel onLogout={() => { clearAdminPassword(); setAuthed(false); }} />;
+}
+
+function AdminPanel({ onLogout }: { onLogout: () => void }) {
   const { data, isLoading } = useLatestGiveaway();
   const createMutation = useCreateGiveaway();
   const statusMutation = useUpdateGiveawayStatus();
@@ -45,6 +110,14 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-display font-black text-white">Panel de Streamer</h1>
           <p className="text-muted-foreground">Administra tus sorteos en vivo</p>
         </div>
+        <button
+          onClick={onLogout}
+          className="ml-auto flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-white/5 text-white/70 hover:bg-white/10"
+          data-testid="button-logout"
+        >
+          <LogOut className="w-4 h-4" />
+          Salir
+        </button>
       </div>
 
       {!giveaway ? (

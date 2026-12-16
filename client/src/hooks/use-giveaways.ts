@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
+import { adminHeaders } from "@/lib/admin-auth";
 
 // ============================================
 // HOOKS FOR GIVEAWAY & PARTICIPANT API
@@ -22,7 +23,7 @@ export function useCreateGiveaway() {
     mutationFn: async (data: { title: string }) => {
       const res = await fetch(api.giveaways.create.path, {
         method: api.giveaways.create.method,
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(data),
         credentials: "include",
       });
@@ -40,7 +41,7 @@ export function useUpdateGiveawayStatus() {
       const url = buildUrl(api.giveaways.updateStatus.path, { id });
       const res = await fetch(url, {
         method: api.giveaways.updateStatus.method,
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ status }),
         credentials: "include",
       });
@@ -58,6 +59,7 @@ export function useDrawWinner() {
       const url = buildUrl(api.giveaways.drawWinner.path, { id });
       const res = await fetch(url, {
         method: api.giveaways.drawWinner.method,
+        headers: adminHeaders(),
         credentials: "include",
       });
       if (!res.ok) {
@@ -80,6 +82,7 @@ export function useResetGiveaway() {
       const url = buildUrl(api.giveaways.reset.path, { id });
       const res = await fetch(url, {
         method: api.giveaways.reset.method,
+        headers: adminHeaders(),
         credentials: "include",
       });
       if (!res.ok) throw new Error("Failed to reset giveaway");

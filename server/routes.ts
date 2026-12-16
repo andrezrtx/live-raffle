@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { api, WS_EVENTS } from "@shared/routes";
 import { z } from "zod";
 import { WebSocketServer, WebSocket } from "ws";
+import { requireAdmin, isValidAdminPassword } from "./auth";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -27,6 +28,18 @@ export async function registerRoutes(
     }
   }
 
+  app.post("/api/admin/login", (req, res) => {
+    if (!process.env.ADMIN_PASSWORD) {
+      return res
+        .status(503)
+        .json({ message: "ADMIN_PASSWORD no está configurada en el servidor" });
+    }
+    if (!isValidAdminPassword(req.body?.password)) {
+      return res.status(401).json({ message: "Contraseña incorrecta" });
+    }
+    res.json({ ok: true });
+  });
+
   app.get(api.giveaways.getLatest.path, async (req, res) => {
     const giveaway = await storage.getLatestGiveaway();
     let parts: any[] = [];
@@ -40,7 +53,7 @@ export async function registerRoutes(
     });
   });
 
-  app.post(api.giveaways.create.path, async (req, res) => {
+  app.post(api.giveaways.create.path, requireAdmin, async (req, res) => {
     try {
       const input = api.giveaways.create.input.parse(req.body);
       const giveaway = await storage.createGiveaway(input);
@@ -54,9 +67,9 @@ export async function registerRoutes(
     }
   });
 
-  app.patch(api.giveaways.updateStatus.path, async (req, res) => {
+  app.patch(api.giveaways.updateStatus.path, requireAdmin, async (req, res) => {
     try {
-      const id = parseInt(req.params.id);
+      const id = parseInt(String(req.params.id));
       const input = api.giveaways.updateStatus.input.parse(req.body);
       const updated = await storage.updateGiveawayStatus(id, input.status);
       if (!updated) {
@@ -72,8 +85,8 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.giveaways.drawWinner.path, async (req, res) => {
-    const id = parseInt(req.params.id);
+  app.post(api.giveaways.drawWinner.path, requireAdmin, async (req, res) => {
+    const id = parseInt(String(req.params.id));
     const parts = await storage.getParticipants(id);
     if (parts.length === 0) {
       return res.status(400).json({ message: "No participants to draw from" });
@@ -87,8 +100,8 @@ export async function registerRoutes(
     res.json(updated);
   });
 
-  app.post(api.giveaways.reset.path, async (req, res) => {
-    const id = parseInt(req.params.id);
+  app.post(api.giveaways.reset.path, requireAdmin, async (req, res) => {
+    const id = parseInt(String(req.params.id));
     await storage.clearParticipants(id);
     const updated = await storage.updateGiveawayStatus(id, 'idle');
     if (!updated) {
@@ -100,7 +113,7 @@ export async function registerRoutes(
 
   app.post(api.participants.join.path, async (req, res) => {
     try {
-      const giveawayId = parseInt(req.params.id);
+      const giveawayId = parseInt(String(req.params.id));
       const giveaway = await storage.getLatestGiveaway();
       if (!giveaway || giveaway.id !== giveawayId) {
         return res.status(400).json({ message: "Invalid giveaway" });
@@ -136,9 +149,6 @@ export async function registerRoutes(
     let latest = await storage.getLatestGiveaway();
     if (!latest) {
       latest = await storage.createGiveaway({ title: "Welcome Giveaway" });
-      await storage.createParticipant({ giveawayId: latest.id, name: "Alice", identifier: "alice-1" });
-      await storage.createParticipant({ giveawayId: latest.id, name: "Bob", identifier: "bob-2" });
-      await storage.createParticipant({ giveawayId: latest.id, name: "Charlie", identifier: "charlie-3" });
     }
   }
   
